@@ -25,7 +25,25 @@ const fmtUsd = (n) => n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B'
 const fmtPrice = (n) => n >= 100 ? n.toFixed(2) : n >= 1 ? n.toFixed(4) : n.toFixed(6);
 const fmtPct = (n, digits = 4) => (n > 0 ? '+' : '') + n.toFixed(digits) + '%';
 const b64ToBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-const discB64 = btoa(String.fromCharCode(...PERP_MARKET_DISCRIMINATOR));
+const B58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const b58Encode = (bytes) => {
+  let zeros = 0;
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
+  const digits = [0];
+  for (let i = zeros; i < bytes.length; i++) {
+    let carry = bytes[i];
+    for (let j = 0; j < digits.length; j++) {
+      const v = digits[j] * 256 + carry;
+      digits[j] = v % 58;
+      carry = Math.floor(v / 58);
+    }
+    while (carry > 0) { digits.push(carry % 58); carry = Math.floor(carry / 58); }
+  }
+  return '1'.repeat(zeros) + digits.reverse().map((d) => B58_ALPHABET[d]).join('');
+};
+// Public RPC endpoints reject base64 memcmp filters (HTTP 400); the canonical
+// form is a base58 memcmp with no encoding field (verified: returns 86 markets).
+const discB58 = b58Encode(Uint8Array.from(PERP_MARKET_DISCRIMINATOR));
 
 let markets = [];
 let sortKey = 'oiUsd';
@@ -37,7 +55,7 @@ async function rpcFetchMarkets() {
     jsonrpc: '2.0', id: 1, method: 'getProgramAccounts',
     params: [DRIFT_PROGRAM, {
       encoding: 'base64', commitment: 'confirmed',
-      filters: [{ memcmp: { offset: 0, bytes: discB64, encoding: 'base64' } }],
+      filters: [{ memcmp: { offset: 0, bytes: discB58 } }],
     }],
   });
   let lastErr;
