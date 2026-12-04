@@ -9,7 +9,8 @@ import { PERP_MARKET_DISCRIMINATOR } from './layout.js';
 const DRIFT_PROGRAM = 'dRiftyHA39MWEi3m9aunc5MzRF1JYuBsbn6VPcn33UH';
 const RPCS = [
   'https://api.mainnet-beta.solana.com',
-  'https://solana-rpc.publicnode.com',
+  'https://api.mainnet.solana.com',
+  'https://solana-mainnet.g.alchemy.com/v2/demo',
   'https://solana.drpc.org',
 ];
 const PRICE = 1e6;        // prices and funding-rate percents are stored x1e6
@@ -61,9 +62,13 @@ async function rpcFetchMarkets() {
   let lastErr;
   for (const rpc of RPCS) {
     try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
       const res = await fetch(rpc, {
         method: 'POST', headers: { 'content-type': 'application/json' }, body,
+        signal: ctrl.signal,
       });
+      clearTimeout(timer);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const json = await res.json();
       if (json.error) throw new Error(json.error.message || 'RPC error');
@@ -227,7 +232,23 @@ async function load() {
       `${markets.length} active markets${others ? ` · ${others} non-active hidden` : ''} · via ${rpcUsed} · refreshes every 30s`;
     $('rpc-note').textContent = `Served by public RPC (${rpcUsed}).`;
   } catch (e) {
-    status.innerHTML = `<span class="err">● Connection failed</span> — ${e.message}. Retrying in 30s…`;
+    // Some networks block public RPC endpoints outright. Fall back to the
+    // bundled on-chain snapshot (fallback.json, same account payload shape)
+    // so the board still renders real decoded market data, clearly labeled.
+    try {
+      const res = await fetch('./fallback.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('snapshot unavailable');
+      const accts = await res.json();
+      const decoded = accts.map(toMarket).filter((m) => m.oracle > 0);
+      markets = decoded.filter((m) => m.status === 'Active');
+      const others = decoded.length - markets.length;
+      render();
+      status.innerHTML = `<span class="warn">● Snapshot</span> — live RPC unreachable from this network (${e.message}); showing bundled on-chain snapshot · ` +
+        `${markets.length} active markets${others ? ` · ${others} non-active hidden` : ''} · retrying live every 30s`;
+      $('rpc-note').textContent = 'Snapshot mode: public RPC blocked on this network; figures are a captured on-chain snapshot and refresh automatically once a live endpoint answers.';
+    } catch (e2) {
+      status.innerHTML = `<span class="err">● Connection failed</span> — ${e.message}. Retrying in 30s…`;
+    }
   }
 }
 
