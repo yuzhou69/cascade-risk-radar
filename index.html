@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cascade — Solana Perps Risk Radar</title>
+<meta name="description" content="Live liquidation-risk radar for Solana perpetual markets. Funding extremes, open-interest skew, mark/oracle basis and liquidation prices — decoded directly from Drift protocol accounts on Solana mainnet. No API keys, no middleman.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>📡 Cascade <span class="sub">Solana Perps Risk Radar</span></h1>
+    <p class="tagline">
+      Liquidations cascade when positioning gets crowded. Cascade watches every Drift perpetual market on
+      Solana — funding-rate extremes, open-interest skew, mark/oracle basis — and flags the markets where a
+      cascade is most likely to start. All data is decoded <strong>directly from on-chain program accounts</strong>
+      in your browser: no API keys, no indexer, no middleman.
+    </p>
+    <div id="status-line" class="status-line">Connecting to Solana mainnet…</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="overview" class="cards">
+    <div class="card"><div class="k">Total open interest</div><div class="v" id="ov-oi">—</div></div>
+    <div class="card"><div class="k">24h volume</div><div class="v" id="ov-vol">—</div></div>
+    <div class="card"><div class="k">Active markets</div><div class="v" id="ov-markets">—</div></div>
+    <div class="card"><div class="k">Markets at extreme funding</div><div class="v danger" id="ov-extreme">—</div></div>
+    <div class="card"><div class="k">Net long skew</div><div class="v" id="ov-skew">—</div></div>
+  </section>
+
+  <section>
+    <h2>Market risk board</h2>
+    <p class="hint">Click a column to sort. Funding is the hourly rate stored on-chain by the protocol
+      (longs pay when positive, shorts pay when negative). Risk flags combine |funding| and mark/oracle basis.</p>
+    <div class="table-scroll">
+      <table id="board">
+        <thead>
+          <tr>
+            <th data-key="name">Market</th>
+            <th data-key="oracle">Oracle $</th>
+            <th data-key="mark">Mark $</th>
+            <th data-key="basis">Basis</th>
+            <th data-key="fundingLong">Funding long /hr</th>
+            <th data-key="fundingShort">Funding short /hr</th>
+            <th data-key="apr">Funding APR (crowded side)</th>
+            <th data-key="oiUsd">Open interest</th>
+            <th data-key="skew">Long share</th>
+            <th data-key="vol">24h volume</th>
+            <th data-key="maxLev">Max lev</th>
+            <th data-key="users">Users</th>
+            <th data-key="risk">Risk</th>
+          </tr>
+        </thead>
+        <tbody id="board-body"><tr><td colspan="13">Loading on-chain data…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="two-col">
+    <div>
+      <h2>Most crowded longs</h2>
+      <p class="hint">Longs paying the highest funding — fuel for a long squeeze.</p>
+      <ol id="crowded-longs" class="crowd"></ol>
+    </div>
+    <div>
+      <h2>Most crowded shorts</h2>
+      <p class="hint">Shorts paying the highest funding — fuel for a short squeeze.</p>
+      <ol id="crowded-shorts" class="crowd"></ol>
+    </div>
+  </section>
+
+  <section>
+    <h2>Liquidation price calculator</h2>
+    <p class="hint">Estimate where a position gets liquidated, using the market's own on-chain
+      maintenance-margin ratio. Simplified single-position estimate — actual liquidation depends on
+      account-level health, position-size tiers and oracle movement.</p>
+    <div class="calc">
+      <label>Market <select id="calc-market"></select></label>
+      <label>Side
+        <select id="calc-side"><option value="long">Long</option><option value="short">Short</option></select>
+      </label>
+      <label>Entry price $ <input id="calc-entry" type="number" step="any" min="0"></label>
+      <label>Leverage <span id="calc-lev-label"></span>
+        <input id="calc-lev" type="range" min="1" max="20" step="0.5" value="5">
+      </label>
+      <label>Position size $ <input id="calc-size" type="number" step="any" min="0" value="10000"></label>
+    </div>
+    <div class="calc-out" id="calc-out">Pick a market to see the estimate.</div>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <ul class="how">
+      <li><strong>Direct from the chain.</strong> This page calls <code>getProgramAccounts</code> on a public Solana
+        RPC for the Drift program (<code>dRifty…33UH</code>), downloads every <code>PerpMarket</code> account, and
+        decodes the raw bytes locally with a Borsh decoder generated from the official Drift IDL
+        (the decoder is verified field-by-field against the official Drift SDK — see the repo).</li>
+      <li><strong>Funding.</strong> Drift stores the last funding rate on-chain as a price-denominated rate
+        (quote per base asset per hour); we convert it to an hourly percentage with the market's oracle price,
+        using the same conversion the protocol itself uses. Positive funding means longs pay shorts.
+        Sustained extreme funding = crowded positioning = cascade fuel.</li>
+      <li><strong>Basis.</strong> The gap between the market's mark-price TWAP and its oracle-price TWAP shows how far
+        the perp trades from the spot reference — a stretched basis snaps back violently.</li>
+      <li><strong>Why Solana.</strong> The whole state of every market fits in one RPC call and settles in ~400&nbsp;ms slots,
+        so a risk tool like this can be a static web page with no backend and no trust assumptions.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Built for the Solana <em>Perps and Prediction Markets</em> Hackathon (Dec 2026).
+      Data: Drift Protocol on Solana mainnet, decoded in-browser. Not financial advice.
+      <span id="rpc-note"></span></p>
+  </div>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

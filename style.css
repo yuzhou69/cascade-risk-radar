@@ -1,0 +1,68 @@
+:root {
+  --bg: #0b0e14;
+  --panel: #12161f;
+  --panel2: #171c28;
+  --line: #232a3a;
+  --text: #e6e9f0;
+  --muted: #8b94a7;
+  --accent: #9945ff;
+  --accent2: #14f195;
+  --red: #ff5c5c;
+  --orange: #ffb454;
+  --yellow: #ffe454;
+  --green: #14f195;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+}
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+header { background: linear-gradient(135deg, #14101f, #0b0e14 60%); border-bottom: 1px solid var(--line); padding: 28px 0 18px; }
+h1 { margin: 0 0 6px; font-size: 30px; }
+h1 .sub { font-size: 16px; color: var(--accent2); font-weight: 600; margin-left: 6px; }
+.tagline { color: var(--muted); max-width: 860px; margin: 4px 0 10px; }
+.tagline strong { color: var(--text); }
+.status-line { font-size: 13px; color: var(--muted); }
+.status-line .ok { color: var(--green); }
+.status-line .err { color: var(--red); }
+main { padding: 18px 0 8px; }
+h2 { font-size: 19px; margin: 26px 0 6px; }
+.hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; max-width: 900px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.card .v { font-size: 22px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.card .v.danger { color: var(--red); }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 1080px; background: var(--panel); font-size: 13.5px; }
+th, td { padding: 8px 10px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th { background: var(--panel2); color: var(--muted); cursor: pointer; user-select: none; position: sticky; top: 0; }
+th:first-child, td:first-child { text-align: left; }
+tbody tr { border-top: 1px solid var(--line); }
+tbody tr:hover { background: #171d2b; }
+.pos { color: var(--green); }
+.neg { color: var(--red); }
+.badge { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+.badge.extreme { background: #4a1420; color: #ff7b7b; }
+.badge.high { background: #453014; color: var(--orange); }
+.badge.elevated { background: #44400f; color: var(--yellow); }
+.badge.normal { background: #123528; color: var(--green); }
+.skewbar { display: inline-block; width: 74px; height: 8px; background: #3a1620; border-radius: 4px; overflow: hidden; vertical-align: middle; margin-right: 6px; }
+.skewbar > div { height: 100%; background: var(--accent2); }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
+.crowd { margin: 0; padding-left: 20px; }
+.crowd li { padding: 5px 0; border-bottom: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+.crowd .m { font-weight: 700; }
+.calc { display: flex; flex-wrap: wrap; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.calc label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.calc input, .calc select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 14px; }
+.calc input[type="range"] { padding: 0; }
+.calc-out { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-variant-numeric: tabular-nums; }
+.calc-out .big { font-size: 20px; font-weight: 700; }
+.how { color: var(--muted); max-width: 920px; }
+.how strong { color: var(--text); }
+.how code { background: var(--panel2); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+footer { border-top: 1px solid var(--line); margin-top: 30px; padding: 16px 0 26px; color: var(--muted); font-size: 13px; }
